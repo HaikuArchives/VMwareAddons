@@ -127,7 +127,7 @@ VMWAddOnsTray::Draw(BRect /*update_rect*/)
 	FillRect(trayBounds);
 
 	if (!fBackdoor.InVMware()) {
-		DrawBitmap(fIconDisabled);
+		DrawBitmap(fIconDisabled, fIconDisabled->Bounds(), trayBounds);
 		return;
 	}
 
