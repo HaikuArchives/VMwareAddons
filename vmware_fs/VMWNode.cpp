@@ -1,7 +1,6 @@
 #include "VMWNode.h"
 
-#include <KernelExport.h>
-#include <stdio.h>
+#include <new>
 #include <stdlib.h>
 
 
@@ -141,7 +140,7 @@ VMWNode::GetChild(const char* name)
 		return NULL;
 
 	newItem->next = NULL;
-	newItem->node = new VMWNode(name, this);
+	newItem->node = new(std::nothrow) VMWNode(name, this);
 	if (newItem->node == NULL) {
 		free(newItem);
 		return NULL;
