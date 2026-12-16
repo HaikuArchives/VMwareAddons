@@ -1,6 +1,9 @@
+#include "vmwfs.h"
+
+#include <new>
+
 #include <fs_info.h>
 
-#include "vmwfs.h"
 
 extern fs_volume_ops gVolumeOps;
 extern fs_vnode_ops gVnodeOps;
@@ -19,15 +22,20 @@ vmwfs_mount(fs_volume* _vol, const char* device, uint32 flags, const char* args,
 	if (atomic_add(&gMountCount, 1))
 		return B_UNSUPPORTED;
 
-	gSharedFolders = new VMWSharedFolders(IO_SIZE);
-	if (gSharedFolders == NULL || gSharedFolders->InitCheck() != B_OK) {
+	gSharedFolders = new(std::nothrow) VMWSharedFolders(IO_SIZE);
+	if (gSharedFolders == NULL) {
 		atomic_add(&gMountCount, -1);
-		delete gSharedFolders;
-		return gSharedFolders == NULL ? B_NO_MEMORY : gSharedFolders->InitCheck();
+		return B_NO_MEMORY;
 	}
 
-	gRootNode = new VMWNode("", NULL);
+	status_t status = gSharedFolders->InitCheck();
+	if (status != B_OK) {
+		delete gSharedFolders;
+		atomic_add(&gMountCount, -1);
+		return status;
+	}
 
+	gRootNode = new(std::nothrow) VMWNode("", NULL);
 	if (gRootNode == NULL) {
 		delete gRootNode;
 		atomic_add(&gMountCount, -1);
@@ -40,7 +48,7 @@ vmwfs_mount(fs_volume* _vol, const char* device, uint32 flags, const char* args,
 	_vol->ops = &gVolumeOps;
 	gDeviceId = _vol->id;
 
-	status_t status = publish_vnode(_vol, *_rootID, (void*)_vol->private_volume, &gVnodeOps,
+	status = publish_vnode(_vol, *_rootID, (void*)_vol->private_volume, &gVnodeOps,
 		S_IRUSR | S_IRGRP | S_IROTH | S_IWUSR | S_IWGRP | S_IWOTH | S_IFDIR | S_IXUSR | S_IXGRP
 			| S_IXOTH,
 		0);

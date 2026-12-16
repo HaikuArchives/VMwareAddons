@@ -39,6 +39,9 @@ enum {
 
 
 VMWSharedFolders::VMWSharedFolders(size_t maxIOSize)
+	:
+	fInitCheck(B_NOT_INITIALIZED),
+	fRPCBuffer(NULL)
 {
 	if (!fBackdoor.InVMware()) {
 		fInitCheck = B_UNSUPPORTED;
@@ -65,8 +68,12 @@ VMWSharedFolders::VMWSharedFolders(size_t maxIOSize)
 	fLock = create_sem(1, "vmwfs_lock");
 	if (fLock < B_OK) {
 		free(fRPCBuffer);
+		fRPCBuffer = NULL;
 		fInitCheck = fLock;
+		return;
 	}
+
+	fInitCheck = B_OK;
 }
 
 
