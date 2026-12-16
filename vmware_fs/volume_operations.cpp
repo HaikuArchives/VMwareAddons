@@ -1,6 +1,9 @@
+#include "vmwfs.h"
+
+#include <new>
+
 #include <fs_info.h>
 
-#include "vmwfs.h"
 
 extern fs_volume_ops gVolumeOps;
 extern fs_vnode_ops gVnodeOps;
@@ -19,7 +22,7 @@ vmwfs_mount(fs_volume* _vol, const char* device, uint32 flags, const char* args,
 	if (atomic_add(&gMountCount, 1))
 		return B_UNSUPPORTED;
 
-	gSharedFolders = new VMWSharedFolders(IO_SIZE);
+	gSharedFolders = new(std::nothrow) VMWSharedFolders(IO_SIZE);
 	if (gSharedFolders == NULL) {
 		atomic_add(&gMountCount, -1);
 		return B_NO_MEMORY;
@@ -32,7 +35,7 @@ vmwfs_mount(fs_volume* _vol, const char* device, uint32 flags, const char* args,
 		return status;
 	}
 
-	gRootNode = new VMWNode("", NULL);
+	gRootNode = new(std::nothrow) VMWNode("", NULL);
 	if (gRootNode == NULL) {
 		delete gRootNode;
 		atomic_add(&gMountCount, -1);
